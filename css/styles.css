@@ -1,0 +1,428 @@
+/* ==========================================================================
+   UMBRA — WEBSITE DIORAMA 3D & MINI-FLYER
+   Estética editorial minimalista + Pass-Through Portal Off-Axis
+   ========================================================================== */
+
+:root {
+    --void: #050609;
+    --cream: #f5f2e4;
+    --muted: #b8c0d0;
+    --amber: #ffd24b;
+    --amber-solid: #f5a623;
+    --cyan: #4be1ff;
+    --panel-bg: rgba(9, 11, 16, 0.92);
+    --panel-border: rgba(255, 255, 255, 0.14);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--void);
+    color: var(--cream);
+    font-family: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Canvas 3D Full-Bleed */
+#diorama-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+}
+
+/* Viñeta sutil para contraste tipográfico sin ensuciar el 3D */
+.hero-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(5, 6, 9, 0.58) 0%, transparent 18%, transparent 56%, rgba(5, 6, 9, 0.88) 100%);
+}
+
+/* Overlay Editorial (Estilo Dominik Fojcik) */
+.hero-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(22px, 3.2vw, 48px) clamp(22px, 3.8vw, 56px);
+}
+
+.hero-top {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.brand-tag {
+    font-size: clamp(13px, 1.3vw, 18px);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cream);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.cam-toggle-btn {
+    pointer-events: auto;
+    background: rgba(12, 15, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #d6deed;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.2s ease, color 0.2s ease, opacity 0.3s ease;
+}
+
+.cam-toggle-btn:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+
+.cam-toggle-btn.is-active {
+    border-color: rgba(56, 239, 125, 0.55);
+    color: #9ff7c0;
+}
+
+.hero-bottom {
+    display: grid;
+    grid-template-columns: 1fr minmax(280px, 560px);
+    align-items: end;
+    gap: clamp(20px, 4vw, 60px);
+}
+
+.hero-title {
+    font-family: "Impact", "Bahnschrift", "Arial Narrow", sans-serif;
+    font-size: clamp(68px, 10.5vw, 156px);
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: 0.02em;
+    color: var(--cream);
+    text-transform: uppercase;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.85);
+}
+
+.hero-invite {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.hero-copy {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: clamp(14px, 1.35vw, 18px);
+    line-height: 1.5;
+    color: rgba(235, 238, 245, 0.92);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+}
+
+.hero-cta {
+    pointer-events: auto;
+    display: inline-block;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--amber);
+    padding: 0 0 4px 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: clamp(15px, 1.4vw, 19px);
+    font-weight: 700;
+    color: var(--amber);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.hero-cta:hover {
+    color: #fff3c4;
+    transform: translateX(4px);
+}
+
+/* Webcam oculta usada por MediaPipe */
+#tracker-video {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   MINI-FLYER / DOSSIER MODAL (Se abre con "Únete a nuestra misión →")
+   ========================================================================== */
+.flyer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(5, 6, 10, 0.78);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 3vw, 36px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    overflow-y: auto;
+}
+
+.flyer-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.flyer-sheet {
+    width: 100%;
+    max-width: 1180px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9);
+    transform: translateY(16px);
+    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.flyer-backdrop.is-open .flyer-sheet {
+    transform: translateY(0);
+}
+
+.flyer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.flyer-kicker {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--amber);
+    text-transform: uppercase;
+}
+
+.flyer-close {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--cream);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.flyer-close:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+
+.flyer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 0.9fr;
+    gap: 20px;
+    padding: 24px;
+}
+
+.flyer-card {
+    background: rgba(15, 18, 26, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.flyer-card.highlight {
+    border-color: rgba(245, 166, 35, 0.55);
+}
+
+.card-label {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+}
+
+.card-label.cyan {
+    color: var(--cyan);
+}
+
+.card-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cream);
+}
+
+.card-text {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.card-divider {
+    height: 1px;
+    background: var(--panel-border);
+    margin: 4px 0;
+}
+
+.event-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.event-place {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--cream);
+}
+
+.event-date {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--amber);
+}
+
+.event-mode {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Placeholder Tráiler 16:9 */
+.trailer-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #06080c url("../public/textures/space-bg.jpg") center / cover no-repeat;
+    border: 1px solid rgba(75, 225, 255, 0.45);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trailer-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+}
+
+.trailer-video.is-ready {
+    display: block;
+}
+
+.trailer-placeholder {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    padding: 16px;
+    background: rgba(5, 7, 12, 0.58);
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+}
+
+.play-reticle {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2px solid var(--amber-solid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 18, 0.8);
+}
+
+.play-reticle::after {
+    content: "";
+    margin-left: 4px;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 18px solid var(--amber-solid);
+}
+
+.trailer-status {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--cream);
+}
+
+/* Enlace WebController */
+.ctrl-preview {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    display: block;
+}
+
+.btn-controller {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 18px;
+    background: var(--amber-solid);
+    color: #0e0a04;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid #ffe078;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.btn-controller:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+@media (max-width: 920px) {
+    .hero-bottom {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .flyer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .flyer-backdrop {
+        align-items: flex-start;
+    }
+}
